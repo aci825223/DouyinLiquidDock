@@ -181,7 +181,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
          }
          OVERLAY -> {
              if(isLeafInteractionOverlay(child)) {
-                 updateOverlay(child,clearance)
+                 active[child]=1
              }
          }
          LEFT_INTRO -> {
@@ -275,7 +275,12 @@ internal class DouyinDockController(private val activity:Activity, private val h
              repeat(4){val g=clipP?:return@repeat;if(g.javaClass.name==VIDEO_HOLDER)return@repeat;if(g.clipChildren)g.clipChildren=false;clipP=g.parent as? ViewGroup}
          }
      }
-     for((view,kind) in active){val h=if(kind==0)extras[page(view)]?:0 else 0;val extra=if(h>0)h+(6*d).roundToInt() else 0;active[view]=extra;updateOverlay(view,clearance+extra)}
+     for((view,kind) in active){
+         val h=if(kind==0)extras[page(view)]?:0 else 0
+         val extra=when{kind==1->(18*d).roundToInt(); h>0->h+(6*d).roundToInt(); else->0}
+         active[view]=extra
+         updateOverlay(view,clearance+extra)
+     }
      for(old in offsets.keys-active.keys){overlays.remove(old)?.let{old.translationY=it}}
      val seekTargets=videoSeekNodes.filterTo(mutableSetOf()){ node ->
          generateSequence(node.parent as? View){it.parent as? View}.none{it in videoSeekNodes || it.javaClass.name==PHOTO_PROGRESS}
