@@ -303,7 +303,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
  fun ownsTop(v:Any?)=v===topContainer && topBar?.isAttachedToWindow==true
  private fun removeTop(){
      hiddenTop.forEach{(v,a)->v.alpha=a};hiddenTop.clear();topBar?.let{(it.parent as? ViewGroup)?.removeView(it)};topBar=null;topContainer=null
-     val v=dock;val b=bar;val host=v?.parent as? View;if(v!=null && b!=null && host!=null)v.setBackdropSource(host,setOf(v,b))
+     val v=dock;val b=bar;val host=v?.parent as? View;if(v!=null && b!=null && host!=null)v.setBackdropSource(decor,setOf(v,b))
  }
  private fun mirrorTop(){
      val b=topContainer?:return;val v=topBar?:return
@@ -326,7 +326,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
      val corners=tree(b).filter{it.javaClass.name==TOP_CORNER && shown(it)}.sortedBy{it.screenX()}.toList()
      val left=corners.firstOrNull()?.takeIf{corners.size>1 || it.screenX()+it.width/2<b.screenX()+b.width/2};val right=corners.lastOrNull()?.takeUnless{it===left}
      val fresh=topBar==null
-     val v=topBar?:LiquidTopBarView(activity).also{v->hooks.ensureTopBarHook(b.javaClass);host.addView(v,FrameLayout.LayoutParams(-1,-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL));topBar=v;topContainer=b;val skip=setOf(v,b,dock,bar);v.setBackdropSource(host,skip);dock.setBackdropSource(dock.parent as View,skip)}
+     val v=topBar?:LiquidTopBarView(activity).also{v->hooks.ensureTopBarHook(b.javaClass);host.addView(v,FrameLayout.LayoutParams(-1,-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL));topBar=v;topContainer=b;val skip=setOf(v,b,dock,bar);v.setBackdropSource(decor,skip);dock.setBackdropSource(decor,skip)}
      fun marker(v:View,word:String):Boolean {
          if(v.javaClass.simpleName.contains(word,true))return true
          return v.id!=View.NO_ID && runCatching{v.resources.getResourceEntryName(v.id).contains(word,true)}.getOrDefault(false)
@@ -388,46 +388,37 @@ internal class DouyinDockController(private val activity:Activity, private val h
      }
  }
 
- private fun mount(){adjustHost(null);val b=tree(decor).firstOrNull{it.javaClass.name==BAR} as? ViewGroup;if(b==null){info("mount: MainBottomTabContainer not found yet");return};hooks.ensureBarHook(b.javaClass);val parent=b.parent as? FrameLayout;if(parent==null){info("mount: parent is not FrameLayout: ${b.parent?.javaClass?.name}");return};if(!resolve(b)){val ts=tree(b).filter{it.javaClass.name==TAB}.toList();val ps=tree(b).firstOrNull{it.javaClass.name==PUB};info("mount: resolve failed tabs=${ts.size} widths=${ts.map{it.width}} pub=${ps!=null}");return};info("mount: SUCCESS mounting LiquidDockView into ${parent.javaClass.simpleName}, tabs=${targets.size}");val v=LiquidDockView(activity);bar=b;dock=v;v.translationZ=8f*activity.resources.displayMetrics.density;parent.addView(v,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL));reportMount(targets.size);v.setBackdropSource(parent,setOf(v,b));val click:(Int)->Unit={i->guard{targets.getOrNull(i)?.performClick();nextSync=0}};v.setOnTabSelectedListener(click,click);v.setOnActionClickListener{guard{publish?.performClick()}};v.setOnActionLongClickListener{guard{publish?.performLongClick()}};tabHost=tree(decor).firstOrNull{it.javaClass.simpleName=="AwemeFragmentTabHost"}}
+ private fun mount(){adjustHost(null);val b=tree(decor).firstOrNull{it.javaClass.name==BAR} as? ViewGroup;if(b==null){info("mount: MainBottomTabContainer not found yet");return};hooks.ensureBarHook(b.javaClass);val parent=b.parent as? FrameLayout;if(parent==null){info("mount: parent is not FrameLayout: ${b.parent?.javaClass?.name}");return};if(!resolve(b)){val ts=tree(b).filter{it.javaClass.name==TAB}.toList();val ps=tree(b).firstOrNull{it.javaClass.name==PUB};info("mount: resolve failed tabs=${ts.size} widths=${ts.map{it.width}} pub=${ps!=null}");return};info("mount: SUCCESS mounting LiquidDockView into ${parent.javaClass.simpleName}, tabs=${targets.size}");val v=LiquidDockView(activity);bar=b;dock=v;v.translationZ=8f*activity.resources.displayMetrics.density;parent.addView(v,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL));reportMount(targets.size);v.setBackdropSource(decor,setOf(v,b));val click:(Int)->Unit={i->guard{targets.getOrNull(i)?.performClick();nextSync=0}};v.setOnTabSelectedListener(click,click);v.setOnActionClickListener{guard{publish?.performClick()}};v.setOnActionLongClickListener{guard{publish?.performLongClick()}};tabHost=tree(decor).firstOrNull{it.javaClass.simpleName=="AwemeFragmentTabHost"}}
  private val hiddenFloats=mutableMapOf<View,Int>()
+ private fun restoreFloats(){
+     hiddenFloats.forEach { (node,vis) -> if(node.visibility==View.INVISIBLE)node.visibility=vis };hiddenFloats.clear()
+ }
  private fun hideDockOverlays(v:LiquidDockView,b:ViewGroup){
-     val dockTop=dockVisualTopOnScreen();if(dockTop<=0)return
-     val d=v.resources.displayMetrics.density
-     val pos=IntArray(2)
-     val maxH=(160*d).roundToInt()
-     val maxW=(decor.width*2)/3
-     fun hideView(t:View){if(t===v || t===b || t.javaClass.name==SEEKBAR)return;hiddenFloats.putIfAbsent(t,t.visibility);if(t.visibility!=View.INVISIBLE)t.visibility=View.INVISIBLE}
-     val parent=b.parent as? ViewGroup
-     if(parent!=null){
-         for(i in 0 until parent.childCount){
-             val s=parent.getChildAt(i)
-             if(s===v || s===b || s.javaClass.name==SEEKBAR || s.visibility!=View.VISIBLE)continue
-             if(s.height in 1..maxH && s.width in 1..maxW){
-                 s.getLocationOnScreen(pos)
-                 if(pos[1]+s.height>=dockTop-(12*d).roundToInt())hideView(s)
+     if(activity.packageName!="$HOST.lite" || !b.isShown || !decor.hasWindowFocus() || dockVisualTopOnScreen()<=0){restoreFloats();return}
+     fun id(name:String)=activity.resources.getIdentifier(name,"id",activity.packageName)
+     // Lite home dump: FrameLayout#f_g > FrameLayout#i1- > FrameLayout#kjm
+     // (bag image #efr and caption #c--); treasure label is a sibling of #kjm.
+     val outer=decor.findViewById<ViewGroup>(id("f_g"))
+     val row=outer?.findViewById<ViewGroup>(id("i1-"))?.takeIf{it.parent===outer && it.isShown}
+     val bag=row?.findViewById<FrameLayout>(id("kjm"))?.takeIf{it.parent===row && it.findViewById<ImageView>(id("efr"))!=null}
+     val want=mutableSetOf<View>();val r=android.graphics.Rect();val d=v.resources.displayMetrics.density
+     fun name(n:View)=n.javaClass.name+":"+if(n.id>0)runCatching{n.resources.getResourceEntryName(n.id)}.getOrDefault("") else ""
+     val modal=Regex("dialog|sheet|comment.*(panel|list|input)|edittext",RegexOption.IGNORE_CASE)
+     val protected=Regex("comment|input|edit|dialog|sheet|avatar|RecyclerView|ScrollView",RegexOption.IGNORE_CASE)
+     if(row!=null && bag!=null && !tree(decor).any{it.isShown && modal.containsMatchIn(name(it)) && it.getGlobalVisibleRect(r) && (it !is ViewGroup || (0 until it.childCount).any { i -> it.getChildAt(i).isShown && it.getChildAt(i).getGlobalVisibleRect(r) })}){
+         val pos=IntArray(2);row.getLocationOnScreen(pos);val top=dockVisualTopOnScreen()
+         if(pos[1]+row.height>=top && pos[1]<=top+v.barHeightPx){
+             for(i in 0 until row.childCount){val n=row.getChildAt(i)
+                 if(n!==bag && !(n is TextView && n.text.toString() in setOf("赚钱","开宝箱")))continue
+                 n.getLocationOnScreen(pos)
+                 if(n.width !in 1..(160*d).roundToInt() || abs(pos[0]+n.width/2-decor.width/2)>40*d)continue
+                 if(generateSequence(n){it.parent as? View}.any{a->protected.containsMatchIn(name(a)) || generateSequence<Class<*>>(a.javaClass){it.superclass}.any{it.simpleName in setOf("RecyclerView","NestedScrollView","ScrollView","EditText")}} || tree(n).any{protected.containsMatchIn(name(it))})continue
+                 if(n.visibility==View.VISIBLE || n in hiddenFloats)want+=n
              }
          }
      }
-     if(activity.packageName!=HOST){
-         val dockBottom=dockTop+(v.barHeightPx.takeIf{it>0}?:(64*d).roundToInt())+(24*d).roundToInt()
-         for(node in tree(decor)){
-             if(node===v || node===b || !node.isShown || node.visibility!=View.VISIBLE)continue
-             if(node.width !in 1..maxW || node.height !in 1..maxH)continue
-             if(generateSequence(node){it.parent as? View}.any{
-                 it===v || it===b || it===topBar || it===topContainer ||
-                 it.javaClass.name==VIDEO_HOLDER || it.javaClass.name==LIVE_HOLDER || it.javaClass.name==SEEKBAR
-             })continue
-             node.getLocationOnScreen(pos)
-             val top=pos[1]; val bot=top+node.height
-             if(bot>=dockTop-(8*d).roundToInt() && top<=dockBottom && pos[0]+node.width>20 && pos[0]<decor.width-20){
-                 val hasVisual=(node is ImageView && node.drawable!=null) ||
-                     (node is TextView && node.text.isNotBlank()) ||
-                     node.javaClass.simpleName.contains("Lottie",true) ||
-                     node.background!=null
-                 if(hasVisual)hideView(node)
-             }
-         }
-     }
+     for(n in hiddenFloats.keys-want){val vis=hiddenFloats.remove(n)!!;if(n.visibility==View.INVISIBLE)n.visibility=vis}
+     for(n in want)if(n.visibility==View.VISIBLE){hiddenFloats.putIfAbsent(n,n.visibility);n.visibility=View.INVISIBLE}
  }
  private fun visible(v:View,ancestor:View):Boolean{var p:View?=v;while(p!=null && p!==ancestor){if(p.visibility!=View.VISIBLE || (p !in original && p.alpha<=0f))return false;p=p.parent as? View};return true}
  private fun sync(v:LiquidDockView,b:ViewGroup){adjustHost(v);val textViews=mutableListOf<TextView?>();val data=targets.mapIndexed{i,t->val badge=tree(t).firstOrNull{it.javaClass.name=="com.bytedance.dux.badge.DuxBadgeView" && visible(it,b) && it.width>0 && it.height>0};val text=tree(t).filterIsInstance<TextView>().firstOrNull{it.text.isNotBlank() && visible(it,b) && !number.containsMatchIn(it.text)};textViews+=text;val value=badge?.let{view->tree(view).filter{visible(it,b)}.mapNotNull{(it as? TextView)?.text?.toString()?:it.contentDescription?.toString()}.mapNotNull{number.find(it)?.value}.firstOrNull()};DockTab(text?.text?.toString()?:labels[i],if(value?.endsWith('+')==true)100 else value?.toIntOrNull()?:0,badge!=null && value==null)};v.setTabs(data)
@@ -443,7 +434,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
  v.setLiveFrostedMode(live);topBar?.setLiveFrostedMode(live)
  hideDockOverlays(v,b)
  }
- override fun onPreDraw():Boolean {if(disposed)return true;try{val now=SystemClock.uptimeMillis();if(bar?.isAttachedToWindow==false)unmount();if(bar==null && now>=nextScan){nextScan=now+450;mount()};val b=bar?:return true;val v=dock?:return true;if(now>=nextSync){nextSync=now+120;if(!resolve(b)){unmount();return true};sync(v,b)};for(i in 0 until b.childCount){val child=b.getChildAt(i);original.putIfAbsent(child,child.alpha);if(child.alpha!=0f)child.alpha=0f};hiddenFloats.keys.forEach{f->if(f.isAttachedToWindow && f.visibility!=View.INVISIBLE)f.visibility=View.INVISIBLE};v.visibility=b.visibility;v.alpha=b.alpha;v.translationY=b.translationY;v.translationX=b.translationX;v.scaleY=b.scaleY;v.scaleX=b.scaleX
+ override fun onPreDraw():Boolean {if(disposed)return true;try{val now=SystemClock.uptimeMillis();if(bar?.isAttachedToWindow==false)unmount();if(bar==null && now>=nextScan){nextScan=now+450;mount()};val b=bar?:return true;val v=dock?:return true;if(now>=nextSync){nextSync=now+120;if(!resolve(b)){unmount();return true};sync(v,b)};for(i in 0 until b.childCount){val child=b.getChildAt(i);original.putIfAbsent(child,child.alpha);if(child.alpha!=0f)child.alpha=0f};if(!b.isShown || !decor.hasWindowFocus())restoreFloats();v.visibility=b.visibility;v.alpha=b.alpha;v.translationY=b.translationY;v.translationX=b.translationX;v.scaleY=b.scaleY;v.scaleX=b.scaleX
  if(lastPhotoLift>0f){val targetY=-lastPhotoLift;photoBars.keys.forEach{pb->if(pb.isAttachedToWindow && abs(pb.translationY-targetY)>0.5f)pb.translationY=targetY}}
  mirrorTop();pageBadges.preDraw()
  val curClear=overlayClearancePx()
