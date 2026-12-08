@@ -5,7 +5,7 @@ DouyinLiquidDock 是一个 LSPosed 模块，为抖音底部导航栏提供液态
 ## 使用条件
 
 - 实时折射效果需要 Android 13 或更高版本。配套应用最低支持 Android 8.0。
-- 设备需安装并启用 LSPosed。当前适配目标为抖音 41.3.0（`com.ss.android.ugc.aweme`）。
+- 设备需安装并启用 LSPosed。当前适配目标为抖音 41.3.0（`com.ss.android.ugc.aweme`），同时已开放抖音极速版（`com.ss.android.ugc.aweme.lite`）实验性作用域支持。
 
 ## 安装与检测
 

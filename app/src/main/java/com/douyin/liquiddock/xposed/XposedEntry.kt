@@ -29,8 +29,8 @@ class XposedEntry : IXposedHookLoadPackage {
             XposedHelpers.findAndHookMethod(status, "getXposedApiVersion", de.robv.android.xposed.XC_MethodReplacement.returnConstant(XposedBridge.getXposedVersion()))
             return
         }
-        if (param.packageName != HOST || param.processName != HOST) return
-        resetLog()
+        if (param.packageName !in SUPPORTED_HOSTS || param.processName != param.packageName) return
+        resetLog(param.packageName)
         info("handleLoadPackage entered: pkg=${param.packageName}, proc=${param.processName}")
 
         // Read-only observation at DecorView level (cannot be bypassed by host Activity subclasses).

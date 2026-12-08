@@ -25,15 +25,20 @@ import java.util.Date
 @Composable
 fun HomePage(report: ModuleCheckReport, backdrop: Backdrop, light: Boolean, refresh: () -> Unit) {
     val context = LocalContext.current
-    val ready = report.lsposedActivated && report.douyinInstalled && report.agslSupported
-    val mounted = ready && report.lastDouyinActiveMs > 0 && report.lastDouyinVersion == report.douyinVersionName
+    val ready = report.lsposedActivated && report.anyDouyinInstalled && report.agslSupported
+    val mounted = ready && report.lastDouyinActiveMs > 0 &&
+        (report.lastDouyinVersion == report.douyinVersionName || report.lastDouyinVersion == report.douyinLiteVersionName)
     val headline = when {
         mounted -> "抖音液态玻璃已生效"
         ready -> "抖音液态玻璃已就绪"
         !report.lsposedActivated -> "模块未激活"
-        !report.douyinInstalled -> "未检测到抖音"
+        !report.anyDouyinInstalled -> "未检测到抖音"
         else -> "系统版本暂不支持"
     }
+    val installedSummary = buildList {
+        if (report.douyinInstalled) add("抖音 v${report.douyinVersionName}")
+        if (report.douyinLiteInstalled) add("抖音极速版 v${report.douyinLiteVersionName}")
+    }.joinToString(" · ").ifEmpty { "未安装抖音或抖音极速版" }
     val statusColor = when {
         mounted -> if (light) Color(0xFF059669) else Color(0xFF34D399)
         ready -> if (light) Color(0xFF0284C7) else Color(0xFF38BDF8)
@@ -100,11 +105,11 @@ fun HomePage(report: ModuleCheckReport, backdrop: Backdrop, light: Boolean, refr
         )
         BasicComponent(
             title = "抖音客户端",
-            summary = if (report.douyinInstalled) "已安装 · v${report.douyinVersionName}" else "未安装 (com.ss.android.ugc.aweme)",
+            summary = installedSummary,
             endActions = {
                 StatusPill(
-                    label = if (report.douyinInstalled) "已安装" else "缺失",
-                    color = if (report.douyinInstalled) Color(0xFF22C55E) else Color(0xFFEF4444),
+                    label = if (report.anyDouyinInstalled) "已安装" else "缺失",
+                    color = if (report.anyDouyinInstalled) Color(0xFF22C55E) else Color(0xFFEF4444),
                     light = light
                 )
             }

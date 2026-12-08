@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 
 internal const val DOUYIN = "com.ss.android.ugc.aweme"
+internal const val DOUYIN_LITE = "com.ss.android.ugc.aweme.lite"
+internal val SUPPORTED_DOUYIN_PKGS = setOf(DOUYIN, DOUYIN_LITE)
 internal const val STATUS_PREFS = "douyin_status"
 internal const val ACTION_DOUYIN_ACTIVE = "com.douyin.liquiddock.ACTION_DOUYIN_ACTIVE"
 
@@ -28,7 +30,7 @@ class ModuleStatusProvider : ContentProvider() {
     override fun onCreate() = true
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        if (callingPackage != DOUYIN) throw SecurityException("Douyin reports only")
+        if (callingPackage !in SUPPORTED_DOUYIN_PKGS) throw SecurityException("Douyin reports only")
         require(method == "report_active") { "Unknown status method" }
         persistDouyinReport(requireNotNull(context), arg, extras?.getInt("tabs") ?: 0, extras?.getInt("api") ?: 0)
         return Bundle.EMPTY
@@ -49,7 +51,7 @@ class DouyinStatusReceiver : BroadcastReceiver() {
         } else {
             @Suppress("DEPRECATION") intent.getParcelableExtra("token")
         } ?: return
-        if (token.creatorPackage != DOUYIN) return
+        if (token.creatorPackage !in SUPPORTED_DOUYIN_PKGS) return
         persistDouyinReport(
             context,
             intent.getStringExtra("version"),
