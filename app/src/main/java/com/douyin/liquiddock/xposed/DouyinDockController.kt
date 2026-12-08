@@ -150,6 +150,31 @@ internal class DouyinDockController(private val activity:Activity, private val h
      for(g in seekClipParents-needsClipOverride)g.clipChildren=true
      seekClipParents.clear();seekClipParents.addAll(needsClipOverride)
  }
+ private val mallMargins = java.util.WeakHashMap<View,Int>()
+ private var mallSource:View?=null
+ private var boundMall:View?=null
+ private var boundTop:View?=null
+ private fun adjustMall(root:View) {
+     val wrapper=(root.parent as? FrameLayout)?.parent as? ViewGroup ?: return
+     if(wrapper.javaClass.name!="$HOST.feed.widget.FeedSwipeRefreshLayout")return
+     val page=wrapper.parent as? FrameLayout ?: return
+     val lp=wrapper.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+     val strip=bar?.height ?: return
+     if(lp.height==-1 && lp.bottomMargin>0 && lp.bottomMargin in strip*3/4..strip && page.height-wrapper.bottom==lp.bottomMargin){
+         mallMargins.putIfAbsent(wrapper,lp.bottomMargin);lp.bottomMargin=0;wrapper.layoutParams=lp
+     }
+     // Sample the settled Lite Mall page itself, not its black, negatively scrolled host pager.
+     if(activity.packageName=="$HOST.lite" && tabHost?.currentTab()==0 && root.isShown){
+         val r=android.graphics.Rect()
+         if(root.getGlobalVisibleRect(r) && r.width()==decor.width && r.height()>decor.height/2)mallSource=root
+     }
+ }
+ private fun syncMallSource(v:LiquidDockView,b:ViewGroup){
+     if(boundMall===mallSource && (mallSource==null || boundTop===topBar))return
+     val src=mallSource?:decor;val skip=setOfNotNull(v,b,topBar,topContainer)
+     v.setBackdropSource(src,skip);topBar?.setBackdropSource(src,skip)
+     boundMall=mallSource;boundTop=topBar
+ }
  private var lastPhotoLift = 0f
  private fun adjustHost(v:LiquidDockView?) {
      val clearance=overlayClearancePx()
@@ -171,7 +196,9 @@ internal class DouyinDockController(private val activity:Activity, private val h
              else->!v.contentDescription.isNullOrBlank() || !v.willNotDraw() || v.background!=null
          }
      }
+     mallSource=null
      for(child in tree(decor)) when(child.javaClass.name) {
+         "com.bytedance.android.shopping.mallV3.widget.NoSlipFrameLayout" -> if(v!=null)adjustMall(child)
          SPACE -> {
              hooks.ensureBottomSpaceHook(child.javaClass)
              val lp=child.layoutParams ?: continue
@@ -428,6 +455,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
  if(observed.isNotEmpty())v.setLightContentHint(light)
  val index=selected?:if(light)null else bright;if(index!=null && index!=previous){v.setSelectedIndex(index,previous!=-1);previous=index}
  syncTop(v,b)
+ syncMallSource(v,b)
  pageBadges.sync(previous,setOfNotNull(v,b,topBar,topContainer))
  val rect=android.graphics.Rect();val home=previous==0 || topContainer?.isShown==true
  val live=home && tree(decor).any{it.javaClass.name==LIVE_HOLDER && it.isShown && it.alpha>.1f && it.getGlobalVisibleRect(rect) && rect.height()>decor.height/2}
@@ -442,6 +470,6 @@ internal class DouyinDockController(private val activity:Activity, private val h
  alignSeekbars()
  val newMargin=0;if(margin!=newMargin){margin=newMargin;v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply{bottomMargin=margin};nextSync=0}
  }catch(e:Throwable){log(e);close()};return true}
- private fun unmount(){pageBadges.close();removeTop();offsets.clear();msgLists.forEach{(g,st)->g.clipToPadding=st.first;g.setPadding(g.paddingLeft,g.paddingTop,g.paddingRight,st.second)};msgLists.clear();photoBars.forEach{(v,y)->v.translationY=y};photoBars.clear();seekbars.forEach{(v,y)->v.translationY=y};seekbars.clear();seekMargins.forEach{(v,m)->setSeekMargin(v,m)};seekMargins.clear();overlays.forEach{(v,y)->v.translationY=y};overlays.clear();spaces.forEach{(v,h)->v.layoutParams?.let{if(it.height==0){it.height=h;v.layoutParams=it}}};spaces.clear();hiddenFloats.forEach{(v,vis)->v.visibility=vis};hiddenFloats.clear();original.forEach{(v,a)->v.alpha=a};original.clear();dock?.let{(it.parent as? ViewGroup)?.removeView(it)};bar=null;dock=null;previous=-1;margin=-1;seekClipParents.forEach{it.clipChildren=true};seekClipParents.clear();lastPhotoLift=0f;targets=emptyList();publish=null;tabHost=null}
+ private fun unmount(){mallMargins.forEach{(v,m)->(v.layoutParams as? ViewGroup.MarginLayoutParams)?.let{if(it.bottomMargin==0){it.bottomMargin=m;v.layoutParams=it}}};mallMargins.clear();mallSource=null;boundMall=null;boundTop=null;pageBadges.close();removeTop();offsets.clear();msgLists.forEach{(g,st)->g.clipToPadding=st.first;g.setPadding(g.paddingLeft,g.paddingTop,g.paddingRight,st.second)};msgLists.clear();photoBars.forEach{(v,y)->v.translationY=y};photoBars.clear();seekbars.forEach{(v,y)->v.translationY=y};seekbars.clear();seekMargins.forEach{(v,m)->setSeekMargin(v,m)};seekMargins.clear();overlays.forEach{(v,y)->v.translationY=y};overlays.clear();spaces.forEach{(v,h)->v.layoutParams?.let{if(it.height==0){it.height=h;v.layoutParams=it}}};spaces.clear();hiddenFloats.forEach{(v,vis)->v.visibility=vis};hiddenFloats.clear();original.forEach{(v,a)->v.alpha=a};original.clear();dock?.let{(it.parent as? ViewGroup)?.removeView(it)};bar=null;dock=null;previous=-1;margin=-1;seekClipParents.forEach{it.clipChildren=true};seekClipParents.clear();lastPhotoLift=0f;targets=emptyList();publish=null;tabHost=null}
  fun close(){disposed=true;if(decor.viewTreeObserver.isAlive)decor.viewTreeObserver.removeOnPreDrawListener(this);unmount()}
 }
