@@ -1,28 +1,102 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M36,49H72a12,12 0,0 1,0 24H36a12,12 0,0 1,0 -24Z" android:fillColor="#400A1235" />
-    <path android:pathData="M36,46H72a12,12 0,0 1,0 24H36a12,12 0,0 1,0 -24Z">
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist two-piece Liquid Dock silhouette: frosted capsule + floating lens orb -->
+
+    <!-- Soft ambient ground shadow under dock pill -->
+    <path
+        android:pathData="M34.5,46.8h22a9.8,9.8 0,0 1,0 19.6h-22a9.8,9.8 0,0 1,0 -19.6z"
+        android:fillColor="#66000000" />
+    <!-- Soft ambient ground shadow under right orb -->
+    <path
+        android:pathData="M73.5,46.8a9.8,9.8 0,1 1,0 19.6a9.8,9.8 0,1 1,0 -19.6z"
+        android:fillColor="#66000000" />
+
+    <!-- Main frosted glass dock pill fill -->
+    <path android:pathData="M34.5,44.2h22a9.8,9.8 0,0 1,0 19.6h-22a9.8,9.8 0,0 1,0 -19.6z">
         <aapt:attr name="android:fillColor">
-            <gradient android:startX="32" android:startY="43" android:endX="69" android:endY="71">
-                <item android:offset="0" android:color="#F3D8FFFF" />
-                <item android:offset="0.45" android:color="#8A76BEE7" />
-                <item android:offset="0.72" android:color="#A78F9ACF" />
-                <item android:offset="1" android:color="#DFFAD9FF" />
+            <gradient
+                android:startX="25"
+                android:startY="44"
+                android:endX="66"
+                android:endY="64">
+                <item android:offset="0" android:color="#30FFFFFF" />
+                <item android:offset="0.5" android:color="#1AFFFFFF" />
+                <item android:offset="1" android:color="#24FFFFFF" />
             </gradient>
         </aapt:attr>
     </path>
-    <path android:pathData="M32,57h7a1,1 0,0 1,0 2h-7z M69,57h7a1,1 0,0 1,0 2h-7z" android:fillColor="#DAFFFFFF" />
-    <path android:pathData="M54,39a13,13 0,1 1,0 26a13,13 0,1 1,0 -26Z" android:fillColor="#55314470" />
-    <path android:pathData="M54,37a13,13 0,1 1,0 26a13,13 0,1 1,0 -26Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startX="44" android:startY="36" android:endX="64" android:endY="64">
-                <item android:offset="0" android:color="#FFFFFF" />
-                <item android:offset="0.28" android:color="#C9F6FF" />
-                <item android:offset="0.67" android:color="#5AB3E8" />
-                <item android:offset="1" android:color="#ECCDF9" />
+    <!-- Crisp directional glass specular rim on dock pill -->
+    <path
+        android:pathData="M34.5,44.2h22a9.8,9.8 0,0 1,0 19.6h-22a9.8,9.8 0,0 1,0 -19.6z"
+        android:strokeWidth="1.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="26"
+                android:startY="43"
+                android:endX="64"
+                android:endY="65">
+                <item android:offset="0" android:color="#D9FFFFFF" />
+                <item android:offset="0.45" android:color="#38FFFFFF" />
+                <item android:offset="1" android:color="#7A93C5FD" />
             </gradient>
         </aapt:attr>
     </path>
-    <path android:pathData="M43,47Q46,37 56,39Q48,39 43,47Z" android:fillColor="#FFFFFFFF" />
-    <path android:pathData="M52.5,44h3v4.5H60v3h-4.5V56h-3v-4.5H48v-3h4.5z" android:fillColor="#FF183E69" />
+
+    <!-- Active sliding liquid-glass droplet inside left side of pill -->
+    <path android:pathData="M34.8,46.8h8.4a7.2,7.2 0,0 1,0 14.4h-8.4a7.2,7.2 0,0 1,0 -14.4z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="36"
+                android:startY="46.8"
+                android:endX="42"
+                android:endY="61.2">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.6" android:color="#FFE2F1FF" />
+                <item android:offset="1" android:color="#FF9CCBFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle inner top glint on active droplet -->
+    <path
+        android:pathData="M34.6,48.6h8.8a0.9,0.9 0,0 1,0 1.8h-8.8a0.9,0.9 0,0 1,0 -1.8z"
+        android:fillColor="#88FFFFFF" />
+
+    <!-- Right paired frosted glass orb fill -->
+    <path android:pathData="M73.5,44.2a9.8,9.8 0,1 1,0 19.6a9.8,9.8 0,1 1,0 -19.6z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="65"
+                android:startY="44"
+                android:endX="82"
+                android:endY="64">
+                <item android:offset="0" android:color="#38FFFFFF" />
+                <item android:offset="0.55" android:color="#1CFFFFFF" />
+                <item android:offset="1" android:color="#2893C5FD" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Crisp directional glass specular rim on right orb -->
+    <path
+        android:pathData="M73.5,44.2a9.8,9.8 0,1 1,0 19.6a9.8,9.8 0,1 1,0 -19.6z"
+        android:strokeWidth="1.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="65"
+                android:startY="44"
+                android:endX="82"
+                android:endY="64">
+                <item android:offset="0" android:color="#E0FFFFFF" />
+                <item android:offset="0.48" android:color="#38FFFFFF" />
+                <item android:offset="1" android:color="#8093C5FD" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Clean minimalist inner dot inside right orb -->
+    <path
+        android:pathData="M73.5,51.2a2.8,2.8 0,1 1,0 5.6a2.8,2.8 0,1 1,0 -5.6z"
+        android:fillColor="#F2FFFFFF" />
 </vector>

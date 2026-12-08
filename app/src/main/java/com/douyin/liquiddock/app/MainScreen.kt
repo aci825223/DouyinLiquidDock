@@ -50,11 +50,11 @@ fun MainScreen(light: Boolean, mode: ThemeMode, setMode: (ThemeMode) -> Unit, re
             }
         }
         LiquidBottomTabs({ page }, { page = it }, pageBackdrop, light, 2,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp).width(240.dp)) {
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp).width(168.dp)) {
             listOf("主页", "设置").forEachIndexed { index, title ->
                 LiquidBottomTab({ page = index }) {
                     val ink = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.88f)
-                    Canvas(Modifier.size(20.dp)) {
+                    Canvas(Modifier.size(18.dp)) {
                         val w = size.width
                         fun line(x: Float, y: Float, xx: Float, yy: Float) =
                             drawLine(ink, Offset(w * x, w * y), Offset(w * xx, w * yy), w * .095f, cap = StrokeCap.Round)
@@ -67,7 +67,7 @@ fun MainScreen(light: Boolean, mode: ThemeMode, setMode: (ThemeMode) -> Unit, re
                             drawCircle(ink, w * .14f, Offset(w * .7f, w * .7f), style = Stroke(w * .1f))
                         }
                     }
-                    Text(title, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(title, color = ink, fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

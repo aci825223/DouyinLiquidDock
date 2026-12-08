@@ -100,10 +100,17 @@ internal class DouyinDockController(private val activity:Activity, private val h
      lastPhotoLift=photoLift
      val extras=mutableMapOf<View,Int>()
      val active=mutableMapOf<View,Int>()
+     val photoNodes=mutableListOf<View>()
      fun page(v:View)=generateSequence(v){it.parent as? View}.firstOrNull{it.javaClass.name==VIDEO_HOLDER}
      fun content(v:View):Boolean {
-         if(!v.isShown || v.alpha<=0 || v.width<=3 || v.height<=3)return false
-         return when(v){is TextView->v.text.isNotBlank();is ImageView->v.drawable!=null;is ViewGroup->(0 until v.childCount).any{content(v.getChildAt(it))};else->!v.contentDescription.isNullOrBlank() || !v.willNotDraw()}
+         if(!v.isShown || v.alpha<=0 || v.width<=1 || v.height<1)return false
+         if(v.javaClass.name==PHOTO_PROGRESS)return true
+         return when(v){
+             is TextView->v.text.isNotBlank()
+             is ImageView->v.drawable!=null
+             is ViewGroup->(0 until v.childCount).any{content(v.getChildAt(it))}
+             else->!v.contentDescription.isNullOrBlank() || !v.willNotDraw() || v.background!=null
+         }
      }
      for(child in tree(decor)) when(child.javaClass.name) {
          SPACE -> {
@@ -125,7 +132,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
          PENETRATE_ROOT -> if(child is ViewGroup && clearance>0){
              val holder=page(child)?:continue
              for(i in 0 until child.childCount){val sub=child.getChildAt(i)
-                 if(sub.visibility==View.VISIBLE && sub.javaClass.simpleName.contains("LinearLayout") && sub.height in 15..200 && sub.bottom>=child.height-140 && content(sub)){
+                 if(sub.visibility==View.VISIBLE && sub.javaClass.simpleName.contains("LinearLayout") && sub.height in 2..220 && sub.bottom>=child.height-140 && content(sub)){
                      extras[holder]=max(extras[holder]?:0,sub.height);active[sub]=-1
                  }
              }
@@ -152,11 +159,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
              }
          }
          PHOTO_PROGRESS -> {
-             if(v!=null && photoLift>0f) {
-                 photoBars.putIfAbsent(child,child.translationY)
-                 val targetY=-photoLift
-                 if(abs(child.translationY-targetY)>0.5f)child.translationY=targetY
-             }
+             if(v!=null && clearance>0) photoNodes+=child
          }
          MSG_LIST -> {
              if(v!=null && child is ViewGroup && clearance>0) {
@@ -181,6 +184,29 @@ internal class DouyinDockController(private val activity:Activity, private val h
                      p=g.parent as? ViewGroup
                  }
              }
+         }
+     }
+     for(pb in photoNodes){
+         var p=pb.parent as? View
+         var container:View?=null
+         var alreadyLifted=false
+         while(p!=null && p.javaClass.name!=VIDEO_HOLDER){
+             if(p in active){alreadyLifted=true;break}
+             val parent=p.parent as? View
+             if(parent?.javaClass?.name==PENETRATE_ROOT && p.height in 2..220){container=p;break}
+             p=parent
+         }
+         if(container!=null){
+             page(container)?.let{h->extras[h]=max(extras[h]?:0,container.height)}
+             active[container]=-1
+             alreadyLifted=true
+         }
+         if(alreadyLifted){
+             photoBars.remove(pb)?.let{pb.translationY=it}
+         }else{
+             active[pb]=-1
+             var clipP=pb.parent as? ViewGroup
+             repeat(4){val g=clipP?:return@repeat;if(g.javaClass.name==VIDEO_HOLDER)return@repeat;if(g.clipChildren)g.clipChildren=false;clipP=g.parent as? ViewGroup}
          }
      }
      for((view,kind) in active){val h=if(kind==0)extras[page(view)]?:0 else 0;val extra=if(h>0)h+(6*d).roundToInt() else 0;active[view]=extra;updateOverlay(view,clearance+extra)}
