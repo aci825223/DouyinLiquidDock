@@ -26,7 +26,6 @@ fun SettingsPage(
     Card {
         SwitchPreference(
             title = "优先硬件解码（省电）",
-            summary = "运行时拦截 ByteVC2 / 软解 AV1 请求并优先硬解，不锁配置文件，重启抖音生效",
             checked = hwDecodeEnabled,
             onCheckedChange = setHwDecodeEnabled,
         )
