@@ -163,16 +163,17 @@ internal class DouyinDockController(private val activity:Activity, private val h
      if(lp.height==-1 && lp.bottomMargin>0 && lp.bottomMargin in strip*3/4..strip && page.height-wrapper.bottom==lp.bottomMargin){
          mallMargins.putIfAbsent(wrapper,lp.bottomMargin);lp.bottomMargin=0;wrapper.layoutParams=lp
      }
-     // Sample the settled Lite Mall page itself, not its black, negatively scrolled host pager.
-     if(activity.packageName=="$HOST.lite" && tabHost?.currentTab()==0 && root.isShown){
+     // Sample the settled Mall page itself (Regular & Lite), never the lingering Follow SurfaceView or negatively scrolled host pager.
+     if((tabHost==null || tabHost?.currentTab()==0) && previous==0 && root.isShown){
          val r=android.graphics.Rect()
-         if(root.getGlobalVisibleRect(r) && r.width()==decor.width && r.height()>decor.height/2)mallSource=root
+         if(root.getGlobalVisibleRect(r) && r.width()>=decor.width*7/8 && r.height()>decor.height/2)mallSource=root
      }
  }
  private fun syncMallSource(v:LiquidDockView,b:ViewGroup){
      if(boundMall===mallSource && (mallSource==null || boundTop===topBar))return
      val src=mallSource?:decor;val skip=setOfNotNull(v,b,topBar,topContainer)
      v.setBackdropSource(src,skip);topBar?.setBackdropSource(src,skip)
+     v.invalidate();topBar?.invalidate()
      boundMall=mallSource;boundTop=topBar
  }
  private var lastPhotoLift = 0f
