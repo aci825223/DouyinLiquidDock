@@ -2,6 +2,7 @@
     <queries>
         <package android:name="com.ss.android.ugc.aweme" />
         <package android:name="com.ss.android.ugc.aweme.lite" />
+        <package android:name="com.ss.android.ugc.aweme.yyds" />
     </queries>
     <application android:label="Liquid Dock" android:theme="@android:style/Theme.Material.NoActionBar"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false">

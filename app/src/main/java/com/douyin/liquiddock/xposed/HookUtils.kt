@@ -10,8 +10,7 @@ import java.util.Date
 import java.util.Locale
 
 internal const val HOST = "com.ss.android.ugc.aweme"
-internal const val HOST_LITE = "com.ss.android.ugc.aweme.lite"
-internal val SUPPORTED_HOSTS = setOf(HOST, HOST_LITE)
+internal fun isSupportedHost(pkg: String) = pkg == HOST || pkg.startsWith("$HOST.")
 internal const val ACT = "$HOST.splash.SplashActivity"
 internal const val BAR = "$HOST.homepage.tab.bottom.ui.tabbar.container.MainBottomTabContainer"
 internal const val TAB = "$HOST.homepage.tab.ui.bottom.BottomTab"

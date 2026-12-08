@@ -86,6 +86,12 @@ internal class DouyinDockController(private val activity:Activity, private val h
  private var offsets=mutableMapOf<View,Int>()
  private val spaces = java.util.WeakHashMap<View,Int>()
  private val seekbars = java.util.WeakHashMap<View,Float>()
+ // DProSeekBar can fill the whole delegate frame. Inset its layout rather than translating its drawing.
+ private val seekMargins = java.util.WeakHashMap<View,Int>()
+ private fun setSeekMargin(child:View, margin:Int) {
+     val lp=child.layoutParams as? FrameLayout.LayoutParams ?: return
+     if(lp.bottomMargin!=margin){lp.bottomMargin=margin;child.layoutParams=lp}
+ }
  private val photoBars = java.util.WeakHashMap<View,Float>()
  private val msgLists = java.util.WeakHashMap<ViewGroup,Pair<Boolean,Int>>()
  private val seekClipParents = mutableSetOf<ViewGroup>()
@@ -95,8 +101,18 @@ internal class DouyinDockController(private val activity:Activity, private val h
      val pos=IntArray(2)
      val needsClipOverride=mutableSetOf<ViewGroup>()
      for((child,originalY) in seekbars){
+         val initialMargin=seekMargins[child]
          if(dockTop<=0 || !child.isAttachedToWindow || !child.isShown || child.height==0){
+             if(initialMargin!=null)setSeekMargin(child,initialMargin)
              child.translationY=originalY
+             continue
+         }
+         if(initialMargin!=null){
+             val parent=child.parent as? FrameLayout ?: continue
+             parent.getLocationOnScreen(pos)
+             val dockTopInParent=dockTop-pos[1]
+             setSeekMargin(child,parent.height-dockTopInParent+(4*decor.resources.displayMetrics.density).roundToInt())
+             if(child.translationY!=0f)child.translationY=0f
              continue
          }
          child.getLocationOnScreen(pos)
@@ -251,8 +267,16 @@ internal class DouyinDockController(private val activity:Activity, private val h
      val seekTargets=videoSeekNodes.filterTo(mutableSetOf()){ node ->
          generateSequence(node.parent as? View){it.parent as? View}.none{it in videoSeekNodes || it.javaClass.name==PHOTO_PROGRESS}
      }
-     for(old in seekbars.keys-seekTargets)seekbars.remove(old)?.let{old.translationY=it}
-     for(node in seekTargets)seekbars.putIfAbsent(node,node.translationY)
+     for(old in seekbars.keys-seekTargets){
+         seekMargins.remove(old)?.let{setSeekMargin(old,it)}
+         seekbars.remove(old)?.let{old.translationY=it}
+     }
+     for(node in seekTargets){
+         seekbars.putIfAbsent(node,node.translationY)
+         if(node.javaClass.name==SEEKBAR && node.parent is FrameLayout){
+             (node.layoutParams as? FrameLayout.LayoutParams)?.let{seekMargins.putIfAbsent(node,it.bottomMargin)}
+         }
+     }
      offsets=active
  }
  private var topBar:LiquidTopBarView?=null
@@ -358,6 +382,6 @@ internal class DouyinDockController(private val activity:Activity, private val h
  alignSeekbars()
  val newMargin=0;if(margin!=newMargin){margin=newMargin;v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply{bottomMargin=margin};nextSync=0}
  }catch(e:Throwable){log(e);close()};return true}
- private fun unmount(){pageBadges.close();removeTop();offsets.clear();msgLists.forEach{(g,st)->g.clipToPadding=st.first;g.setPadding(g.paddingLeft,g.paddingTop,g.paddingRight,st.second)};msgLists.clear();photoBars.forEach{(v,y)->v.translationY=y};photoBars.clear();seekbars.forEach{(v,y)->v.translationY=y};seekbars.clear();overlays.forEach{(v,y)->v.translationY=y};overlays.clear();spaces.forEach{(v,h)->v.layoutParams?.let{if(it.height==0){it.height=h;v.layoutParams=it}}};spaces.clear();original.forEach{(v,a)->v.alpha=a};original.clear();dock?.let{(it.parent as? ViewGroup)?.removeView(it)};bar=null;dock=null;previous=-1;margin=-1;seekClipParents.forEach{it.clipChildren=true};seekClipParents.clear();lastPhotoLift=0f;targets=emptyList();publish=null;tabHost=null}
+ private fun unmount(){pageBadges.close();removeTop();offsets.clear();msgLists.forEach{(g,st)->g.clipToPadding=st.first;g.setPadding(g.paddingLeft,g.paddingTop,g.paddingRight,st.second)};msgLists.clear();photoBars.forEach{(v,y)->v.translationY=y};photoBars.clear();seekbars.forEach{(v,y)->v.translationY=y};seekbars.clear();seekMargins.forEach{(v,m)->setSeekMargin(v,m)};seekMargins.clear();overlays.forEach{(v,y)->v.translationY=y};overlays.clear();spaces.forEach{(v,h)->v.layoutParams?.let{if(it.height==0){it.height=h;v.layoutParams=it}}};spaces.clear();original.forEach{(v,a)->v.alpha=a};original.clear();dock?.let{(it.parent as? ViewGroup)?.removeView(it)};bar=null;dock=null;previous=-1;margin=-1;seekClipParents.forEach{it.clipChildren=true};seekClipParents.clear();lastPhotoLift=0f;targets=emptyList();publish=null;tabHost=null}
  fun close(){disposed=true;if(decor.viewTreeObserver.isAlive)decor.viewTreeObserver.removeOnPreDrawListener(this);unmount()}
 }

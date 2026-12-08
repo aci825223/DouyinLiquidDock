@@ -27,7 +27,7 @@ fun HomePage(report: ModuleCheckReport, backdrop: Backdrop, light: Boolean, refr
     val context = LocalContext.current
     val ready = report.lsposedActivated && report.anyDouyinInstalled && report.agslSupported
     val mounted = ready && report.lastDouyinActiveMs > 0 &&
-        (report.lastDouyinVersion == report.douyinVersionName || report.lastDouyinVersion == report.douyinLiteVersionName)
+        report.lastDouyinVersion in listOfNotNull(report.douyinVersionName, report.douyinLiteVersionName, report.cloneVersionName)
     val headline = when {
         mounted -> "抖音液态玻璃已生效"
         ready -> "抖音液态玻璃已就绪"
@@ -38,6 +38,7 @@ fun HomePage(report: ModuleCheckReport, backdrop: Backdrop, light: Boolean, refr
     val installedSummary = buildList {
         if (report.douyinInstalled) add("抖音 v${report.douyinVersionName}")
         if (report.douyinLiteInstalled) add("抖音极速版 v${report.douyinLiteVersionName}")
+        if (report.cloneInstalled) add("YYDS")
     }.joinToString(" · ").ifEmpty { "未安装抖音或抖音极速版" }
     val statusColor = when {
         mounted -> if (light) Color(0xFF059669) else Color(0xFF34D399)
