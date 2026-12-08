@@ -1,0 +1,2 @@
+app/src/main/assets/xposed_init text eol=lf
+gradlew text eol=lf

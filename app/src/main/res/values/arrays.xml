@@ -1,0 +1,6 @@
+<resources>
+    <string-array name="xposed_scope">
+        <item>com.ss.android.ugc.aweme</item>
+        <item>com.douyin.liquiddock</item>
+    </string-array>
+</resources>
