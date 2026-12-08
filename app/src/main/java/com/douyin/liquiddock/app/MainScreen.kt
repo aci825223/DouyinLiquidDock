@@ -25,7 +25,15 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun MainScreen(light: Boolean, mode: ThemeMode, setMode: (ThemeMode) -> Unit, report: ModuleCheckReport, refresh: () -> Unit) {
+fun MainScreen(
+    light: Boolean,
+    mode: ThemeMode,
+    setMode: (ThemeMode) -> Unit,
+    hwDecodeEnabled: Boolean,
+    setHwDecodeEnabled: (Boolean) -> Unit,
+    report: ModuleCheckReport,
+    refresh: () -> Unit,
+) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     val bgBackdrop = rememberLayerBackdrop()
     val pageBackdrop = rememberLayerBackdrop()
@@ -44,7 +52,8 @@ fun MainScreen(light: Boolean, mode: ThemeMode, setMode: (ThemeMode) -> Unit, re
                 Column(Modifier.fillMaxSize()) {
                     TopAppBar(if (index == 0) "Liquid Dock" else "设置", expandable = false, color = Color.Transparent)
                     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 112.dp)) {
-                        if (index == 0) HomePage(report, bgBackdrop, light, refresh) else SettingsPage(mode, setMode)
+                        if (index == 0) HomePage(report, bgBackdrop, light, refresh)
+                        else SettingsPage(mode, setMode, hwDecodeEnabled, setHwDecodeEnabled)
                     }
                 }
             }

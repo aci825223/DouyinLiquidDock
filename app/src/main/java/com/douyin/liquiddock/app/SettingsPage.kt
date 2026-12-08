@@ -7,14 +7,29 @@ import androidx.compose.ui.platform.LocalUriHandler
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 @Composable
-fun SettingsPage(mode: ThemeMode, setMode: (ThemeMode) -> Unit) {
+fun SettingsPage(
+    mode: ThemeMode,
+    setMode: (ThemeMode) -> Unit,
+    hwDecodeEnabled: Boolean,
+    setHwDecodeEnabled: (Boolean) -> Unit,
+) {
     SmallTitle("外观")
     Card {
         WindowDropdownPreference(title = "主题模式", items = ThemeMode.entries.map { it.label }, selectedIndex = mode.ordinal,
             onSelectedIndexChange = { setMode(ThemeMode.entries[it]) })
+    }
+    SmallTitle("播放优化")
+    Card {
+        SwitchPreference(
+            title = "优先硬件解码（省电）",
+            summary = "运行时拦截 ByteVC2 / 软解 AV1 请求并优先硬解，不锁配置文件，重启抖音生效",
+            checked = hwDecodeEnabled,
+            onCheckedChange = setHwDecodeEnabled,
+        )
     }
     SmallTitle("项目仓库")
     Card { Repository("DouyinLiquidDock", "aci825223/DouyinLiquidDock") }

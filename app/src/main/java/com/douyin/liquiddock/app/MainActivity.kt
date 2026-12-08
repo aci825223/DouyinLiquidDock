@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
         val prefs = ThemePrefs(this)
         setContent {
             var mode by remember { mutableStateOf(prefs.mode) }
+            var hwDecodeEnabled by remember { mutableStateOf(prefs.hwDecodeEnabled) }
             val dark = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
@@ -31,7 +32,15 @@ class MainActivity : ComponentActivity() {
             }
             val report = remember(refreshKey) { StatusChecker.check(this) }
             MiuixTheme(colors = if (dark) darkColorScheme() else lightColorScheme()) {
-                MainScreen(!dark, mode, { mode = it; prefs.mode = it }, report, { refreshKey++ })
+                MainScreen(
+                    light = !dark,
+                    mode = mode,
+                    setMode = { mode = it; prefs.mode = it },
+                    hwDecodeEnabled = hwDecodeEnabled,
+                    setHwDecodeEnabled = { hwDecodeEnabled = it; prefs.hwDecodeEnabled = it },
+                    report = report,
+                    refresh = { refreshKey++ },
+                )
             }
         }
     }

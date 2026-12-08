@@ -88,15 +88,45 @@ internal class DouyinDockController(private val activity:Activity, private val h
  private val seekbars = java.util.WeakHashMap<View,Float>()
  private val photoBars = java.util.WeakHashMap<View,Float>()
  private val msgLists = java.util.WeakHashMap<ViewGroup,Pair<Boolean,Int>>()
- private var lastSeekLift = 0f
+ private val seekClipParents = mutableSetOf<ViewGroup>()
+ private fun alignSeekbars() {
+     val dockTop=dockVisualTopOnScreen()
+     val gap=6f*decor.resources.displayMetrics.density
+     val pos=IntArray(2)
+     val needsClipOverride=mutableSetOf<ViewGroup>()
+     for((child,originalY) in seekbars){
+         if(dockTop<=0 || !child.isAttachedToWindow || !child.isShown || child.height==0){
+             child.translationY=originalY
+             continue
+         }
+         child.getLocationOnScreen(pos)
+         val rawBottom=pos[1]-child.translationY+child.height
+         val lift=(rawBottom+originalY-(dockTop-gap)).coerceAtLeast(0f)
+         if(abs(child.translationY-originalY+lift)>0.5f)child.translationY=originalY-lift
+         if(lift<=0f || previous==2 || tabHost?.currentTab()==3)continue
+         val top=rawBottom+originalY-lift-child.height
+         var p=child.parent as? ViewGroup
+         for(level in 1..2){
+             val g=p ?: break
+             if(g===decor || g.javaClass.name==MSG_ROOT || g.javaClass.name==MSG_LIST ||
+                 generateSequence<Class<*>>(g.javaClass){it.superclass}.any{it.simpleName=="CoordinatorLayout"})break
+             g.getLocationOnScreen(pos)
+             if(top<pos[1] && (g.clipChildren || g in seekClipParents)){
+                 needsClipOverride+=g
+                 if(g.clipChildren)g.clipChildren=false
+             }
+             p=g.parent as? ViewGroup
+         }
+     }
+     for(g in seekClipParents-needsClipOverride)g.clipChildren=true
+     seekClipParents.clear();seekClipParents.addAll(needsClipOverride)
+ }
  private var lastPhotoLift = 0f
  private fun adjustHost(v:LiquidDockView?) {
      val clearance=overlayClearancePx()
      val d=v?.resources?.displayMetrics?.density ?: activity.resources.displayMetrics.density
-     val origBarH=bar?.height?.takeIf{it>0} ?: (d*49f).roundToInt()
-     val seekLift=if(clearance>0)(clearance-origBarH+(20*d).roundToInt()).coerceAtLeast(0).toFloat() else 0f
+     val videoSeekNodes=mutableSetOf<View>()
      val photoLift=if(clearance>0)clearance.toFloat() else 0f
-     lastSeekLift=seekLift
      lastPhotoLift=photoLift
      val extras=mutableMapOf<View,Int>()
      val active=mutableMapOf<View,Int>()
@@ -152,11 +182,7 @@ internal class DouyinDockController(private val activity:Activity, private val h
              }
          }
          SEEKBAR -> {
-             if(v!=null && seekLift>0f) {
-                 seekbars.putIfAbsent(child,child.translationY)
-                 val targetY=-seekLift
-                 if(abs(child.translationY-targetY)>0.5f)child.translationY=targetY
-             }
+             if(v!=null)videoSeekNodes+=child
          }
          PHOTO_PROGRESS -> {
              if(v!=null && clearance>0) photoNodes+=child
@@ -185,6 +211,17 @@ internal class DouyinDockController(private val activity:Activity, private val h
                  }
              }
          }
+         else -> if(clearance>0 && child.visibility==View.VISIBLE && child.height in 1..140 && child.width>=decor.width/2){
+             val name=child.javaClass.simpleName
+             if(name.endsWith("SeekBar") || name.endsWith("ProgressBar") || child is ProgressBar){
+                 val holder=page(child) ?: continue
+                 // Use layout coordinates so our previous lift cannot invalidate the bottom test.
+                 var bottom=child.bottom
+                 var p=child.parent as? View
+                 while(p!=null && p!==holder){bottom+=p.top-p.scrollY;p=p.parent as? View}
+                 if(bottom>=holder.height-140)videoSeekNodes+=child
+             }
+         }
      }
      for(pb in photoNodes){
          var p=pb.parent as? View
@@ -211,6 +248,11 @@ internal class DouyinDockController(private val activity:Activity, private val h
      }
      for((view,kind) in active){val h=if(kind==0)extras[page(view)]?:0 else 0;val extra=if(h>0)h+(6*d).roundToInt() else 0;active[view]=extra;updateOverlay(view,clearance+extra)}
      for(old in offsets.keys-active.keys){overlays.remove(old)?.let{old.translationY=it}}
+     val seekTargets=videoSeekNodes.filterTo(mutableSetOf()){ node ->
+         generateSequence(node.parent as? View){it.parent as? View}.none{it in videoSeekNodes || it.javaClass.name==PHOTO_PROGRESS}
+     }
+     for(old in seekbars.keys-seekTargets)seekbars.remove(old)?.let{old.translationY=it}
+     for(node in seekTargets)seekbars.putIfAbsent(node,node.translationY)
      offsets=active
  }
  private var topBar:LiquidTopBarView?=null
@@ -309,13 +351,13 @@ internal class DouyinDockController(private val activity:Activity, private val h
  v.setLiveFrostedMode(live);topBar?.setLiveFrostedMode(live)
  }
  override fun onPreDraw():Boolean {if(disposed)return true;try{val now=SystemClock.uptimeMillis();if(bar?.isAttachedToWindow==false)unmount();if(bar==null && now>=nextScan){nextScan=now+450;mount()};val b=bar?:return true;val v=dock?:return true;if(now>=nextSync){nextSync=now+120;if(!resolve(b)){unmount();return true};sync(v,b)};for(i in 0 until b.childCount){val child=b.getChildAt(i);original.putIfAbsent(child,child.alpha);if(child.alpha!=0f)child.alpha=0f};v.visibility=b.visibility;v.alpha=b.alpha;v.translationY=b.translationY;v.translationX=b.translationX;v.scaleY=b.scaleY;v.scaleX=b.scaleX
- if(lastSeekLift>0f){val targetY=-lastSeekLift;seekbars.keys.forEach{sb->if(sb.isAttachedToWindow && abs(sb.translationY-targetY)>0.5f)sb.translationY=targetY}}
  if(lastPhotoLift>0f){val targetY=-lastPhotoLift;photoBars.keys.forEach{pb->if(pb.isAttachedToWindow && abs(pb.translationY-targetY)>0.5f)pb.translationY=targetY}}
  mirrorTop();pageBadges.preDraw()
  val curClear=overlayClearancePx()
  if(curClear>0){overlays.keys.forEach{ov->if(ov.isAttachedToWindow)updateOverlay(ov,curClear+(offsets[ov]?:0))}}
+ alignSeekbars()
  val newMargin=0;if(margin!=newMargin){margin=newMargin;v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply{bottomMargin=margin};nextSync=0}
  }catch(e:Throwable){log(e);close()};return true}
- private fun unmount(){pageBadges.close();removeTop();offsets.clear();msgLists.forEach{(g,st)->g.clipToPadding=st.first;g.setPadding(g.paddingLeft,g.paddingTop,g.paddingRight,st.second)};msgLists.clear();photoBars.forEach{(v,y)->v.translationY=y};photoBars.clear();seekbars.forEach{(v,y)->v.translationY=y};seekbars.clear();overlays.forEach{(v,y)->v.translationY=y};overlays.clear();spaces.forEach{(v,h)->v.layoutParams?.let{if(it.height==0){it.height=h;v.layoutParams=it}}};spaces.clear();original.forEach{(v,a)->v.alpha=a};original.clear();dock?.let{(it.parent as? ViewGroup)?.removeView(it)};bar=null;dock=null;previous=-1;margin=-1;lastSeekLift=0f;lastPhotoLift=0f;targets=emptyList();publish=null;tabHost=null}
+ private fun unmount(){pageBadges.close();removeTop();offsets.clear();msgLists.forEach{(g,st)->g.clipToPadding=st.first;g.setPadding(g.paddingLeft,g.paddingTop,g.paddingRight,st.second)};msgLists.clear();photoBars.forEach{(v,y)->v.translationY=y};photoBars.clear();seekbars.forEach{(v,y)->v.translationY=y};seekbars.clear();overlays.forEach{(v,y)->v.translationY=y};overlays.clear();spaces.forEach{(v,h)->v.layoutParams?.let{if(it.height==0){it.height=h;v.layoutParams=it}}};spaces.clear();original.forEach{(v,a)->v.alpha=a};original.clear();dock?.let{(it.parent as? ViewGroup)?.removeView(it)};bar=null;dock=null;previous=-1;margin=-1;seekClipParents.forEach{it.clipChildren=true};seekClipParents.clear();lastPhotoLift=0f;targets=emptyList();publish=null;tabHost=null}
  fun close(){disposed=true;if(decor.viewTreeObserver.isAlive)decor.viewTreeObserver.removeOnPreDrawListener(this);unmount()}
 }
